@@ -60,6 +60,8 @@ export interface OfflineRescoreResult {
   runId: string;
   airport: string;
   runDirectory: string;
+  windowStart: Date;
+  windowEnd: Date;
   primaryMovements: number;
   coverage: EnrichmentCoverage;
   comparison: OfflineScoreComparison;
@@ -295,6 +297,8 @@ export async function rescoreAudit(inputPath: string): Promise<OfflineRescoreRes
     runId: manifest.runId,
     airport: manifest.airport,
     runDirectory,
+    windowStart: window.primaryStart,
+    windowEnd: window.primaryEnd,
     primaryMovements: primaryMovements.length,
     coverage: buildEnrichmentCoverage(scoredMovements),
     comparison: compareOfflineScores(scoredMovements, existingScores),

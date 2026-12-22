@@ -31,6 +31,7 @@ function liveLoader(config: SpotlightRuntimeConfig): () => Promise<DailySpotligh
     config.windowMinutes,
     config.maxPagesPerEndpoint,
     config.ranker,
+    config.ranker === "ai" ? `${config.ai.modelId}-${config.ai.effort}` : "no-model",
     config.auditFreshLiveRuns ? "audit" : "no-audit",
     config.cacheSeconds,
   ].join(":");
@@ -51,7 +52,7 @@ async function loadMockSpotlight(
 ): Promise<DailySpotlightResult> {
   const service = new DailySpotlightService({
     source: "MOCK",
-    ranker: createSpotlightRanker(config.ranker),
+    ranker: createSpotlightRanker(config),
     async getMovements() {
       return {
         movements: mockMovementInputs,

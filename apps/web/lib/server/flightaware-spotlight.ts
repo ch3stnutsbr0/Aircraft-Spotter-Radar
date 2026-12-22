@@ -91,7 +91,7 @@ export async function generateFreshFlightAwareSpotlight(
 
   const service = new DailySpotlightService({
     source: "FLIGHTAWARE",
-    ranker: createSpotlightRanker(config.ranker),
+    ranker: createSpotlightRanker(config),
     async getMovements(query) {
       const window = buildProbeWindow({
         primaryStart: query.start,

@@ -12,16 +12,29 @@ test("mock is the safe default and requires no FlightAware credential", () => {
   assert.equal(config.maxPagesPerEndpoint, 1);
 });
 
-test("ranker configuration defaults to legacy and rejects unavailable AI", () => {
+test("ranker configuration defaults to legacy and accepts AI", () => {
   assert.equal(readSpotlightConfig({}).ranker, "legacy-rule");
-  assert.throws(
-    () => readSpotlightConfig({ SPOTLIGHT_RANKER: "ai" }),
-    /reserved but not implemented/,
-  );
+  const ai = readSpotlightConfig({ SPOTLIGHT_RANKER: "ai" });
+  assert.equal(ai.ranker, "ai");
+  assert.equal(ai.ai.modelId, "claude-haiku-5-5");
+  assert.equal(ai.ai.monthlyBudgetUsd, 20);
   assert.throws(
     () => readSpotlightConfig({ SPOTLIGHT_RANKER: "unknown" }),
-    /must be legacy-rule/,
+    /must be legacy-rule or ai/,
   );
+});
+
+test("AI settings reject unpriced models and unusable budgets", () => {
+  assert.throws(
+    () => readSpotlightConfig({ SPOTLIGHT_AI_MODEL: "some-other-model" }),
+    /SPOTLIGHT_AI_MODEL must be one of/,
+  );
+  for (const value of ["0", "-1", "abc", "1000"]) {
+    assert.throws(
+      () => readSpotlightConfig({ SPOTLIGHT_AI_MONTHLY_BUDGET_USD: value }),
+      /SPOTLIGHT_AI_MONTHLY_BUDGET_USD must be a dollar amount/,
+    );
+  }
 });
 
 test("flightaware configuration selects the live source explicitly", () => {

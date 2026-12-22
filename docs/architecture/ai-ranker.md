@@ -1,0 +1,59 @@
+# AI ranker
+
+`AIRanker` looks up sourced facts for each movement, then asks a hosted Claude model to pick the noteworthy ones. No model is trained.
+
+```text
+movements
+  → MovementRetriever: exact lookups in knowledge/atl-knowledge-v1.json
+  → movements without supporting evidence are ROUTINE and are not sent
+  → one request: movement facts, evidence with IDs, prompts/v1.ts
+  → structured JSON: tier, score, reasons with evidence IDs
+  → validation
+  → RankedMovement[] (movements that were not picked are ROUTINE)
+```
+
+## What the tiers mean
+
+- **SPOTLIGHT**: an aircraft you cannot see at ATL every day, such as a Delta A350 in a special livery.
+- **INTERESTING**: more noteworthy than the rest of the day's traffic, but a regular visitor, such as the SAS A350.
+
+## Rules the code enforces
+
+- The model picks reasons from a fixed list. The app writes the labels.
+- A reason counts only if every evidence ID it cites was attached to that movement, and one of them supports that reason code.
+- A pick without a valid reason is dropped.
+- SPOTLIGHT needs evidence other than "foreign airline" or "long-haul widebody", because those say nothing about how often an aircraft visits.
+
+## Cost
+
+Before each call the ranker works out the most it could cost, including one retry, and writes that amount to a monthly spend file. The actual cost replaces it when the call returns. If the run or monthly limit would be exceeded, no call is made. A call that times out or fails on the server keeps its full reservation, so the file can overstate spending but not understate it.
+
+Identical requests are answered from a file cache. The spend file and the cache are in `datasets/ai-ranker/`, beside the saved probe runs.
+
+The limits are per machine. For an account-wide limit, also set one in the Claude Console.
+
+## Fallback
+
+On any failure the ranker returns the `LegacyRuleRanker` result and sets `metadata.fallbackReason`. The page shows a notice.
+
+## Knowledge base
+
+Every record names its sources and their dates. Known gaps:
+
+- It has no history for individual aircraft, so it cannot say how often a given registration visits ATL. One saved window is far too little to work that out.
+- The special livery list is not complete, and some entries come from a single source.
+- The cargo operator list is short. An unlisted operator means "not in our list", not "rare".
+- Delta frequencies come from the December 2026 schedule. Other airlines' frequencies were checked in summer 2026.
+
+The v0.1 catalog's registration, livery and local frequency values are unverified prototype fixtures. The AI ranker uses them only for mock movements.
+
+## Try it on a saved run
+
+From `apps/web`:
+
+```sh
+pnpm rank:saved -- <run-directory> --dry-run   # prints the request and its maximum cost
+pnpm rank:saved -- <run-directory>             # at most one paid model call, then rules and AI side by side
+```
+
+Neither command calls FlightAware.

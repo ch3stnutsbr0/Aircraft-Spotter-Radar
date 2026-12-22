@@ -41,6 +41,9 @@
       ],
       "@spotter/daily-spotlight": [
         "../../packages/daily-spotlight/src/index.ts"
+      ],
+      "@spotter/ai": [
+        "../../packages/spotter-ai/src/index.ts"
       ]
     }
   },

@@ -18,6 +18,8 @@ export type RankingTier = "ROUTINE" | "INTERESTING" | "SPOTLIGHT";
 export interface RankingReason {
   code: string;
   label: string;
+  /** Sourced facts behind the reason, when the ranker supplies them. */
+  evidence?: string[];
 }
 
 export interface RankingContext {

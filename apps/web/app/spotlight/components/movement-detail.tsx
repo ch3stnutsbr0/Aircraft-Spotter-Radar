@@ -21,6 +21,10 @@ export function MovementDetail({ movement, onClose }: {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [onClose]);
 
+  const evidence = [...new Set(
+    movement.ranking.reasons.flatMap((reason) => reason.evidence ?? []),
+  )];
+
   return (
     <div className={styles.detailBackdrop} role="presentation" onMouseDown={onClose}>
       <aside className={styles.detailPanel} role="dialog" aria-modal="true" aria-labelledby="movement-detail-title" onMouseDown={(event) => event.stopPropagation()}>
@@ -53,7 +57,12 @@ export function MovementDetail({ movement, onClose }: {
           <span>Why it’s highlighted</span>
           <p>{movement.ranking.reasons.length
             ? movement.ranking.reasons.map((reason) => reason.label).join(" · ")
-            : "This is routine traffic with no v0.1 spotter-interest reasons."}</p>
+            : "This is routine traffic with no spotter-interest reasons."}</p>
+          {evidence.length > 0 && (
+            <ul className={styles.reasonEvidence}>
+              {evidence.map((text) => <li key={text}>{text}</li>)}
+            </ul>
+          )}
         </div>
         {process.env.NODE_ENV === "development" && <SpotterInterestDebug movement={movement} />}
       </aside>

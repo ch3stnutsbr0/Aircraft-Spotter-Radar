@@ -75,3 +75,18 @@ export function filterAndSortMovements<TMovement extends DailySpotlightMovement>
     return first.estimatedTime.localeCompare(second.estimatedTime);
   });
 }
+
+const FALLBACK_MESSAGES: Record<string, string> = {
+  RUN_BUDGET: "the per-run cost limit would be exceeded",
+  MONTHLY_BUDGET: "the monthly AI budget is used up",
+  MODEL_ERROR: "the AI request failed, check the server log",
+};
+
+/** Explains why the AI ranker was requested but rules were used, if that happened. */
+export function rankerFallbackMessage(
+  movements: readonly DailySpotlightMovement[],
+): string | null {
+  const reason = movements[0]?.ranking.metadata?.fallbackReason;
+  if (typeof reason !== "string") return null;
+  return FALLBACK_MESSAGES[reason] ?? "the AI answer could not be used";
+}
