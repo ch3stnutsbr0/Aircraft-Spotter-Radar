@@ -85,6 +85,20 @@ export class FlightAwareClient {
     return this.getCollection("scheduled_departures", query);
   }
 
+  /** Flights that have landed, filtered by actual landing time. */
+  getCompletedArrivals(
+    query: FlightAwareClientQuery,
+  ): Promise<FlightAwareCollectionResult> {
+    return this.getCollection("arrivals", query);
+  }
+
+  /** Flights that have taken off, filtered by actual takeoff time. */
+  getCompletedDepartures(
+    query: FlightAwareClientQuery,
+  ): Promise<FlightAwareCollectionResult> {
+    return this.getCollection("departures", query);
+  }
+
   private async getCollection(
     kind: FlightAwareMovementKind,
     query: FlightAwareClientQuery,
