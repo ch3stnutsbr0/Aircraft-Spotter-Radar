@@ -5,7 +5,7 @@
 ```text
 movements
   → MovementRetriever: exact lookups in knowledge/atl-knowledge-v1.json
-  → one request: every movement, the evidence found for it, prompts/v2.ts
+  → one request: every movement, the evidence found for it, prompts/v3.ts
   → structured JSON: tier, score, reasons with evidence IDs or a note
   → validation
   → RankedMovement[] (movements that were not picked are ROUTINE)
@@ -16,13 +16,20 @@ movements
 - **SPOTLIGHT**: an aircraft you cannot see at ATL every day, such as a Delta A350 in a special livery.
 - **INTERESTING**: more noteworthy than the rest of the day's traffic, but a regular visitor, such as the SAS A350.
 
+The code always applies two of the owner's rules, whatever the model answers:
+
+- A Delta aircraft in a listed special livery is SPOTLIGHT, widebody or narrowbody.
+- Every widebody is at least INTERESTING. Being a widebody is not enough for SPOTLIGHT.
+
+A flight that the model left out but a rule covers is added with the lowest score in its tier.
+
 ## Rules the code enforces
 
 - The model picks reasons from a fixed list. The app writes the labels.
 - A sourced reason counts only if every evidence ID it cites was attached to that movement, and one of them supports that reason code.
 - A reason from the model's own knowledge must state the fact in a note. It has `basis: "model"`, and the app shows it as "Claude's own knowledge, not checked". It can be wrong.
 - A pick without a valid reason is dropped.
-- SPOTLIGHT needs a reason other than "foreign airline" or "long-haul widebody", because those say nothing about how often an aircraft visits.
+- SPOTLIGHT needs a reason other than "foreign airline" or "widebody", because those say nothing about how often an aircraft visits.
 
 ## Cost
 

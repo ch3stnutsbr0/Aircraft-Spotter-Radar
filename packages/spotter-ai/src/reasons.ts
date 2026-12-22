@@ -16,7 +16,7 @@ export const AI_REASON_LABELS = {
   UNUSUAL_TYPE_FOR_ROUTE: "Unusual Type for Route",
   FOUR_ENGINE_HEAVY: "Four-engine Heavy",
   FOREIGN_CARRIER: "Foreign Airline",
-  LONG_HAUL_WIDEBODY: "Long-haul Widebody",
+  WIDEBODY: "Widebody",
 } as const;
 
 export type AIReasonCode = keyof typeof AI_REASON_LABELS;
@@ -24,12 +24,21 @@ export type AIReasonCode = keyof typeof AI_REASON_LABELS;
 export const AI_REASON_CODES = Object.keys(AI_REASON_LABELS) as AIReasonCode[];
 
 /**
- * Being foreign or long-haul makes a movement stand out, but says nothing about
+ * Being foreign or a widebody makes a movement stand out, but says nothing about
  * how often it visits. Those two reasons alone can never justify SPOTLIGHT.
  */
 export const INTERESTING_ONLY_REASONS: ReadonlySet<AIReasonCode> = new Set([
   "FOREIGN_CARRIER",
-  "LONG_HAUL_WIDEBODY",
+  "WIDEBODY",
+]);
+
+export const LIVERY_REASONS: ReadonlySet<AIReasonCode> = new Set([
+  "SPECIAL_LIVERY",
+  "RETRO_LIVERY",
+  "ANNIVERSARY_LIVERY",
+  "ALLIANCE_LIVERY",
+  "ONE_OFF_LIVERY",
+  "PROMOTIONAL_LIVERY",
 ]);
 
 export function isAIReasonCode(value: unknown): value is AIReasonCode {

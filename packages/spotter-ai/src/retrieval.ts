@@ -4,7 +4,7 @@ import {
   type SpotterReferenceCatalog,
 } from "../../spotter-interest-integration/src/index.ts";
 import type { KnowledgeBase } from "./knowledge-base.ts";
-import { isAIReasonCode, type AIReasonCode } from "./reasons.ts";
+import { isAIReasonCode, LIVERY_REASONS, type AIReasonCode } from "./reasons.ts";
 
 export interface Evidence {
   text: string;
@@ -25,6 +25,24 @@ export interface RetrievedMovement {
   movement: AircraftMovement;
   facts: StructuredMovement;
   evidence: Evidence[];
+  /** The lowest tier the owner's rules allow. Null when no rule applies. */
+  minimumTier: MinimumTier | null;
+}
+
+export interface MinimumTier {
+  tier: "SPOTLIGHT" | "INTERESTING";
+  code: AIReasonCode;
+}
+
+/**
+ * The owner's fixed rules: a Delta aircraft in a special livery is SPOTLIGHT,
+ * and any widebody is at least INTERESTING.
+ */
+function minimumTierFor(operatorIcao: string | null, evidence: readonly Evidence[]): MinimumTier | null {
+  const codes = evidence.flatMap((item) => item.supports);
+  const livery = codes.find((code) => LIVERY_REASONS.has(code));
+  if (operatorIcao === "DAL" && livery) return { tier: "SPOTLIGHT", code: livery };
+  return codes.includes("WIDEBODY") ? { tier: "INTERESTING", code: "WIDEBODY" } : null;
 }
 
 const WIDEBODY_TYPES = /^(A30|A310|A33|A34|A35|A38|A3ST|A124|A225|B74|B76|B77|B78|BLCF|IL96|DC10|MD11|C5M|C17)/;
@@ -133,10 +151,10 @@ export class MovementRetriever {
       const isLongHaul = otherAirport !== null
         && otherAirport.length === 4
         && !NEARBY_AIRPORT.test(otherAirport);
-      if (WIDEBODY_TYPES.test(type) && isLongHaul) {
+      if (WIDEBODY_TYPES.test(type)) {
         evidence.push({
-          text: `${type} is a widebody on an intercontinental flight.`,
-          supports: ["LONG_HAUL_WIDEBODY"],
+          text: `${type} is a widebody${isLongHaul ? " on an intercontinental flight" : ""}.`,
+          supports: ["WIDEBODY"],
         });
       }
     }
@@ -158,6 +176,7 @@ export class MovementRetriever {
         otherAirport,
       },
       evidence,
+      minimumTier: minimumTierFor(operatorCode, evidence),
     };
   }
 

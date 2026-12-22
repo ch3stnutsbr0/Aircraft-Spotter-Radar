@@ -50,6 +50,32 @@ function validateReason(
   return { code, basis: "model", evidence: [`Claude's own knowledge, not checked: ${note}`] };
 }
 
+/** Adds or raises picks so that the owner's fixed rules hold whatever the model says. */
+function applyMinimumTiers(
+  picks: Map<string, ValidatedPick>,
+  candidates: ReadonlyMap<string, CandidateMovement>,
+  issues: string[],
+): void {
+  for (const [movementId, { evidence, minimumTier }] of candidates) {
+    if (!minimumTier) continue;
+    const { tier, code } = minimumTier;
+    const pick = picks.get(movementId);
+    if (pick && (pick.tier === tier || pick.tier === "SPOTLIGHT")) continue;
+    const reason: ValidatedReason = {
+      code,
+      basis: "source",
+      evidence: evidence.filter((item) => item.supports.includes(code)).map((item) => item.text),
+    };
+    picks.set(movementId, {
+      movementId,
+      tier,
+      score: SCORE_RANGE[tier].minimum,
+      reasons: [reason, ...(pick?.reasons ?? []).filter((item) => item.code !== code)],
+    });
+    issues.push(`${movementId}: ${pick ? "raised" : "added"} as ${tier} by the owner's rules`);
+  }
+}
+
 /** Throws when the response as a whole is unusable. Drops picks without a usable reason. */
 export function validateResponse(
   text: string,
@@ -109,5 +135,6 @@ export function validateResponse(
   if (parsed.picks.length > 0 && picks.size === 0) {
     throw new Error("None of the model's picks could be validated.");
   }
+  applyMinimumTiers(picks, candidates, issues);
   return { picks: [...picks.values()], issues };
 }

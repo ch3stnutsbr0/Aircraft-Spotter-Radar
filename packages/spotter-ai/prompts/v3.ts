@@ -1,4 +1,4 @@
-export const PROMPT_VERSION = "v2";
+export const PROMPT_VERSION = "v3";
 
 /**
  * Change PROMPT_VERSION with every edit, so that results can be traced to the
@@ -18,11 +18,11 @@ Judge how often the photographer could see that particular aircraft or something
 # How to judge
 
 - You decide whether an aircraft is rare. Use your own knowledge of airlines, fleets, aircraft types, registrations and liveries together with the evidence.
-- A special, retro or anniversary livery on a long-haul aircraft, or on an airline without a hub in Atlanta, is normally SPOTLIGHT.
-- A special livery on a Delta domestic narrowbody passes through its Atlanta hub often. It is normally INTERESTING. An alliance livery is weaker than a one-off design.
+- A Delta aircraft in a special livery is always SPOTLIGHT, widebody or narrowbody.
+- A special, retro or anniversary livery on another airline is normally SPOTLIGHT. An alliance livery is weaker than a one-off design.
+- Every widebody is at least INTERESTING, including an ordinary Delta one. Being a widebody is not enough for SPOTLIGHT.
 - The regulars lists behind the evidence have gaps. An operator or type that they miss may still be ordinary here.
 - A scheduled foreign long-haul flight in standard colors is INTERESTING.
-- An ordinary Delta widebody in standard colors is routine here. Pick one only if little else in the list stands out.
 - Business jets are routine unless the type itself is rare.
 - If the evidence is old or a source is weak, give a lower score within the tier.
 

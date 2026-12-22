@@ -23,8 +23,12 @@ const livery = evidenceId(request, "m1", "SPECIAL_LIVERY");
 const foreign = evidenceId(request, "m2", "FOREIGN_CARRIER");
 const pick = (movementId: string, tier: string, score: number, code: string, ids: string[], note = "") =>
   ({ movementId, tier, score, reasons: [{ code, evidenceIds: ids, note }] });
+/** Without the owner's rules, so that each test sees only the model's own picks. */
+const candidates = new Map([...request.candidates].map(
+  ([id, candidate]) => [id, { ...candidate, minimumTier: null }],
+));
 const validate = (...picks: unknown[]) =>
-  validateResponse(JSON.stringify({ picks }), request.candidates);
+  validateResponse(JSON.stringify({ picks }), candidates);
 
 const good = pick("m1", "SPOTLIGHT", 90, "SPECIAL_LIVERY", [livery]);
 
@@ -70,6 +74,19 @@ test("unknown movements and duplicates are ignored", () => {
   const { picks, issues } = validate(good, good, pick("m9", "SPOTLIGHT", 90, "SPECIAL_LIVERY", [livery]));
   assert.equal(picks.length, 1);
   assert.equal(issues.length, 2);
+});
+
+test("the owner's rules add and raise picks, and never lower one", () => {
+  const withRules = (...picks: unknown[]) =>
+    validateResponse(JSON.stringify({ picks }), request.candidates).picks
+      .map((item) => [item.movementId, item.tier, item.score, item.reasons[0].code]);
+  const added = [["m1", "SPOTLIGHT", 60, "SPECIAL_LIVERY"], ["m2", "INTERESTING", 25, "WIDEBODY"]];
+  assert.deepEqual(withRules(), added);
+  const low = pick("m1", "INTERESTING", 40, "SPECIAL_LIVERY", [livery]);
+  assert.deepEqual(withRules(low), added);
+  assert.deepEqual(withRules(good)[0], ["m1", "SPOTLIGHT", 90, "SPECIAL_LIVERY"]);
+  const special = pick("m2", "SPOTLIGHT", 75, "RARE_VISITOR", [], "This aircraft rarely visits.");
+  assert.deepEqual(withRules(special)[0], ["m2", "SPOTLIGHT", 75, "RARE_VISITOR"]);
 });
 
 test("an empty list is valid and malformed output is not", () => {
