@@ -55,7 +55,7 @@ interface ModelResult extends ValidationResult {
 
 /**
  * Looks up sourced evidence for each movement, then asks a hosted model to pick
- * the noteworthy ones. Any failure returns the rule ranker's result instead.
+ * the noteworthy ones, using that evidence and its own knowledge. Any failure returns the rule ranker's result instead.
  */
 export class AIRanker implements MovementRanker {
   readonly id = "ai";
@@ -79,9 +79,7 @@ export class AIRanker implements MovementRanker {
     if (movements.length === 0) return ruleRanked;
     try {
       const request = buildRankingRequest(movements, this.retriever);
-      const result = request.candidates.size > 0
-        ? await this.askModel(request)
-        : { picks: [], issues: [], cached: false, costUsd: 0 };
+      const result = await this.askModel(request);
       return this.applyPicks(ruleRanked, request, result);
     } catch (error) {
       const reason = error instanceof RankingFailure ? error.reason : "INTERNAL_ERROR";
@@ -213,10 +211,11 @@ export class AIRanker implements MovementRanker {
           score,
           displayScore: score,
           tier: pick?.tier ?? "ROUTINE",
-          reasons: pick?.reasons.map(({ code, evidence }) => ({
+          reasons: pick?.reasons.map(({ code, basis, evidence }) => ({
             code,
             label: AI_REASON_LABELS[code],
             evidence,
+            basis,
           })) ?? [],
           rankerId: this.id,
           metadata,

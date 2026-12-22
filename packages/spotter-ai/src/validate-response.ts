@@ -3,6 +3,8 @@ import type { CandidateMovement } from "./ranking-request.ts";
 
 export interface ValidatedReason {
   code: AIReasonCode;
+  /** "model" means the reason is Claude's own knowledge, not a sourced fact. */
+  basis: "source" | "model";
   evidence: string[];
 }
 
@@ -40,11 +42,15 @@ function validateReason(
   // One ID that was never supplied for this movement discredits the whole reason.
   if (cited.some((evidence) => evidence === undefined)) return null;
   const evidence = cited.filter((item) => item !== undefined);
-  if (!evidence.some((item) => item.supports.includes(code))) return null;
-  return { code, evidence: evidence.map((item) => item.text) };
+  if (evidence.some((item) => item.supports.includes(code))) {
+    return { code, basis: "source", evidence: evidence.map((item) => item.text) };
+  }
+  const note = typeof value.note === "string" ? value.note.trim() : "";
+  if (!note) return null;
+  return { code, basis: "model", evidence: [`Claude's own knowledge, not checked: ${note}`] };
 }
 
-/** Throws when the response as a whole is unusable. Drops picks it cannot ground. */
+/** Throws when the response as a whole is unusable. Drops picks without a usable reason. */
 export function validateResponse(
   text: string,
   candidates: ReadonlyMap<string, CandidateMovement>,
@@ -78,18 +84,18 @@ export function validateResponse(
     const reasons: ValidatedReason[] = [];
     for (const item of value.reasons) {
       const reason = validateReason(item, candidate);
-      if (!reason) issues.push(`${movementId}: unsupported reason`);
+      if (!reason) issues.push(`${movementId}: unusable reason`);
       else if (!reasons.some(({ code }) => code === reason.code)) reasons.push(reason);
     }
     if (reasons.length === 0) {
-      issues.push(`${movementId}: dropped, no supported reason`);
+      issues.push(`${movementId}: dropped, no usable reason`);
       continue;
     }
 
     let tier: ValidatedPick["tier"] = value.tier;
     if (tier === "SPOTLIGHT" && reasons.every(({ code }) => INTERESTING_ONLY_REASONS.has(code))) {
       tier = "INTERESTING";
-      issues.push(`${movementId}: downgraded, no evidence that it is not an everyday visitor`);
+      issues.push(`${movementId}: downgraded, no reason that it is not an everyday visitor`);
     }
     const { minimum, maximum } = SCORE_RANGE[tier];
     picks.set(movementId, {

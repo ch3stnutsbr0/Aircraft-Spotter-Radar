@@ -21,8 +21,8 @@ function evidenceId(source: RankingRequest, movementId: string, code: AIReasonCo
 
 const livery = evidenceId(request, "m1", "SPECIAL_LIVERY");
 const foreign = evidenceId(request, "m2", "FOREIGN_CARRIER");
-const pick = (movementId: string, tier: string, score: number, code: string, ids: string[]) =>
-  ({ movementId, tier, score, reasons: [{ code, evidenceIds: ids }] });
+const pick = (movementId: string, tier: string, score: number, code: string, ids: string[], note = "") =>
+  ({ movementId, tier, score, reasons: [{ code, evidenceIds: ids, note }] });
 const validate = (...picks: unknown[]) =>
   validateResponse(JSON.stringify({ picks }), request.candidates);
 
@@ -31,6 +31,7 @@ const good = pick("m1", "SPOTLIGHT", 90, "SPECIAL_LIVERY", [livery]);
 test("a grounded pick keeps its tier and evidence text", () => {
   const { picks, issues } = validate(good);
   assert.equal(picks[0].tier, "SPOTLIGHT");
+  assert.equal(picks[0].reasons[0].basis, "source");
   assert.match(picks[0].reasons[0].evidence[0], /Team USA/);
   assert.deepEqual(issues, []);
 });
@@ -44,6 +45,19 @@ test("invented, borrowed and mismatched evidence is rejected", () => {
   assert.deepEqual(picks.map((item) => item.movementId), ["m1"]);
   assert.throws(() => validate(pick("m2", "SPOTLIGHT", 90, "SPECIAL_LIVERY", [foreign])), /None of/);
   assert.throws(() => validate(pick("m1", "SPOTLIGHT", 90, "SPECIAL_LIVERY", [])), /None of/);
+});
+
+test("a reason from the model's own knowledge is kept and marked as unchecked", () => {
+  const { picks, issues } = validate(pick("m3", "SPOTLIGHT", 70, "RARE_TYPE", [], "Few of these still fly."));
+  assert.deepEqual(issues, []);
+  assert.equal(picks[0].tier, "SPOTLIGHT");
+  assert.deepEqual(picks[0].reasons, [{
+    code: "RARE_TYPE",
+    basis: "model",
+    evidence: ["Claude's own knowledge, not checked: Few of these still fly."],
+  }]);
+  assert.throws(() => validate(pick("m3", "SPOTLIGHT", 70, "RARE_TYPE", [], " ")), /None of/);
+  assert.throws(() => validate(pick("m3", "SPOTLIGHT", 70, "RARE_TYPE", ["e99"], "Rare.")), /None of/);
 });
 
 test("a regular foreign visitor cannot be SPOTLIGHT", () => {

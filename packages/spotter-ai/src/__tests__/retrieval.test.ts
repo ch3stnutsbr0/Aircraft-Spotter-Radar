@@ -60,9 +60,13 @@ test("the request does not depend on provider order", () => {
   const first = buildRankingRequest([teamUsa, sas, domestic], retriever);
   const second = buildRankingRequest([domestic, teamUsa, sas], retriever);
   assert.equal(first.user, second.user);
-  assert.equal(first.candidates.size, 2);
   assert.match(first.user, /has 3 movements/);
-  assert.ok(!first.user.includes("N340DN"));
+});
+
+test("movements without evidence are still sent for the model to judge", () => {
+  const request = buildRankingRequest([domestic], retriever);
+  assert.equal(request.candidates.size, 1);
+  assert.match(request.user, /N340DN.*"evidenceIds":\[\]/);
 });
 
 test("catalog names without an ICAO alias still compare as ICAO codes", () => {

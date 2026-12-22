@@ -18,8 +18,8 @@ function pickNoteworthy({ user }: RankerModelRequest) {
   };
   return {
     picks: [
-      { movementId: "m2", tier: "INTERESTING", score: 50, reasons: [{ code: "FOREIGN_CARRIER", evidenceIds: [evidenceId("foreign airline")] }] },
-      { movementId: "m1", tier: "SPOTLIGHT", score: 92, reasons: [{ code: "SPECIAL_LIVERY", evidenceIds: [evidenceId("Team USA")] }] },
+      { movementId: "m2", tier: "INTERESTING", score: 50, reasons: [{ code: "FOREIGN_CARRIER", evidenceIds: [evidenceId("foreign airline")], note: "" }] },
+      { movementId: "m1", tier: "SPOTLIGHT", score: 92, reasons: [{ code: "SPECIAL_LIVERY", evidenceIds: [evidenceId("Team USA")], note: "" }] },
     ],
   };
 }
@@ -109,12 +109,13 @@ test("a storage failure falls back instead of breaking the page", async () => {
   await assertFallsBack({ cache }, "INTERNAL_ERROR");
 });
 
-test("a window with only routine traffic makes no request", async () => {
-  const { ranker, client } = setup();
+test("the model may find nothing noteworthy", async () => {
+  const client = new FakeClient(() => ({ picks: [] }));
+  const { ranker } = setup({ client });
   const [item] = await ranker.rank([domestic], context);
   assert.equal(item.tier, "ROUTINE");
   assert.equal(item.rankerId, "ai");
-  assert.equal(client.requests.length, 0);
+  assert.equal(client.requests.length, 1);
 });
 
 test("an empty window makes no request", async () => {
