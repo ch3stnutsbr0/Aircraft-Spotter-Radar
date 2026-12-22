@@ -3,7 +3,6 @@
   "version": "atl-knowledge-v1",
   "airport": "KATL",
   "sources": [
-    {"id": "owner-guidance-2026-12-01", "name": "Owner guidance (Brian)", "url": null, "asOf": "2026-12-01", "notes": "Owner knowledge about what counts as an everyday visitor at ATL."},
     {"id": "icao-designators", "name": "ICAO operator, airport and type designators", "url": null, "asOf": null, "notes": "Identity mappings only. They carry no rarity or frequency claims."},
     {"id": "delta-cargo-2026-12", "name": "Delta Cargo international flight schedule, December 2026", "url": "https://www.deltacargo.com/content/dam/cargo/images/pdf/December2026InternationalFlightSchedule.pdf", "asOf": "2026-12", "notes": "December 2026 schedule only. Some rows run for part of the month."},
     {"id": "passrider-atl", "name": "PassRider: international nonstop flights from Atlanta", "url": "https://www.passrider.com/international-nonstop-flights-from-atlanta/", "asOf": "2026-08-06", "notes": "Checked by its author against July 2026 filings. Winter frequencies may differ."},
@@ -185,9 +184,6 @@
     {"registration": "A7-ANE", "operatorIcao": "QTR", "aircraftType": "A35K", "name": "oneworld", "tag": "ALLIANCE_LIVERY", "sourceIds": ["airportwebcams-liveries"]},
     {"registration": "TC-JNC", "operatorIcao": "THY", "aircraftType": "A332", "name": "Turkish Airlines retro", "tag": "RETRO_LIVERY", "sourceIds": ["airportwebcams-liveries"]},
     {"registration": "N616UP", "operatorIcao": "UPS", "aircraftType": "B748", "name": "747 50th anniversary sticker", "tag": "ANNIVERSARY_LIVERY", "sourceIds": ["airportwebcams-liveries"]}
-  ],
-  "ownerNotes": [
-    {"id": "owner-sas-regular", "operatorIcao": "SAS", "text": "Owner: the SAS A350 is an everyday visitor at ATL, so it is INTERESTING and not SPOTLIGHT unless the individual aircraft is special.", "sourceIds": ["owner-guidance-2026-12-01"]}
   ],
   "airportIataAliases": {"KATL": "ATL", "CYYZ": "YYZ", "LFPG": "CDG", "EHAM": "AMS", "EDDF": "FRA", "EGLL": "LHR", "OTHH": "DOH", "LTFM": "IST", "RKSI": "ICN", "RJTT": "HND", "MMMX": "MEX", "PANC": "ANC"}
 }

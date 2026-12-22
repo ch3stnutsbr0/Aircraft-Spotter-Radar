@@ -37,13 +37,6 @@ export interface SpecialLiveryRecord {
   sourceIds: string[];
 }
 
-export interface OwnerNote {
-  id: string;
-  operatorIcao: string;
-  text: string;
-  sourceIds: string[];
-}
-
 export interface KnowledgeBaseData {
   schemaVersion: "1";
   version: string;
@@ -53,7 +46,6 @@ export interface KnowledgeBaseData {
   regularTypes: { codes: string[]; sourceIds: string[] };
   routes: RouteRecord[];
   specialLiveries: SpecialLiveryRecord[];
-  ownerNotes: OwnerNote[];
   /** ICAO to IATA, so mock movements that use IATA codes can be matched. */
   airportIataAliases: Record<string, string>;
 }
@@ -112,7 +104,6 @@ export class KnowledgeBase {
       ...data.operators,
       ...data.routes,
       ...data.specialLiveries,
-      ...data.ownerNotes,
       data.regularTypes,
     ];
     for (const { sourceIds } of sourced) {
@@ -140,10 +131,6 @@ export class KnowledgeBase {
 
   findLivery(registration: string): SpecialLiveryRecord | undefined {
     return this.liveries.get(registration.trim().toUpperCase());
-  }
-
-  findOwnerNotes(operatorIcao: string): OwnerNote[] {
-    return this.data.ownerNotes.filter((note) => note.operatorIcao === operatorIcao);
   }
 
   isRegularType(typeCode: string): boolean {
