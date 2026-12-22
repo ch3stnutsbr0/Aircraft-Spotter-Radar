@@ -24,8 +24,8 @@ export type AIReasonCode = keyof typeof AI_REASON_LABELS;
 export const AI_REASON_CODES = Object.keys(AI_REASON_LABELS) as AIReasonCode[];
 
 /**
- * Being foreign or a widebody makes a movement stand out, but says nothing about
- * how often it visits. Those two reasons alone can never justify SPOTLIGHT.
+ * Being foreign or a widebody makes a movement stand out, but only both together
+ * justify SPOTLIGHT. The owner's rules in retrieval.ts cover that case.
  */
 export const INTERESTING_ONLY_REASONS: ReadonlySet<AIReasonCode> = new Set([
   "FOREIGN_CARRIER",

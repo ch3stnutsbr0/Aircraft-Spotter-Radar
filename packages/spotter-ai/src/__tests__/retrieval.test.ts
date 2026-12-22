@@ -14,9 +14,8 @@ test("a special livery is retrieved by registration", () => {
   assert.deepEqual(supportsOf(teamUsa), ["SPECIAL_LIVERY", "WIDEBODY"]);
 });
 
-test("the SAS A350 carries the owner's note and no rarity evidence", () => {
+test("the SAS A350 has no rarity evidence", () => {
   assert.deepEqual(supportsOf(sas), ["FOREIGN_CARRIER", "WIDEBODY"]);
-  assert.ok(retriever.retrieve(sas).evidence.some((item) => item.text.startsWith("Owner:")));
 });
 
 test("routine domestic traffic has no evidence", () => {
@@ -71,6 +70,15 @@ test("the owner's rules set a minimum tier", () => {
   assert.equal(tierOf(teamUsa), "SPOTLIGHT");
   assert.equal(tierOf({ ...thankYou, registration: "N810NW", aircraftType: "A333", originAirport: "KSEA" }), "INTERESTING");
   assert.equal(tierOf({ operatorIcao: "SWA", registration: "N945WN", aircraftType: "B737", originAirport: "KMDW" }), null);
+  assert.equal(tierOf(sas), "SPOTLIGHT");
+  const westJet = { operatorIcao: "WJA", registration: "C-GGWJ", aircraftType: "B737", originAirport: "CYYC" };
+  assert.equal(tierOf(westJet), "INTERESTING");
+  const dornier = { operatorIcao: "LYM", registration: null, aircraftType: "J328", originAirport: "KGLH" };
+  assert.equal(tierOf(dornier), "SPOTLIGHT");
+  assert.equal(tierOf({ ...dornier, operatorIcao: "SKW", aircraftType: "CRJ2" }), null);
+  const unlistedForeign = { operatorIcao: "ANA", registration: "JA795A", aircraftType: "B77W", originAirport: "RJTT" };
+  assert.equal(tierOf(unlistedForeign), "SPOTLIGHT");
+  assert.equal(tierOf({ ...unlistedForeign, operatorIcao: "GTI", registration: "N408MC", aircraftType: "B763" }), "INTERESTING");
   assert.equal(tierOf(domestic), null);
 });
 

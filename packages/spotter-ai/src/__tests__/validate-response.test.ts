@@ -64,7 +64,7 @@ test("a reason from the model's own knowledge is kept and marked as unchecked", 
   assert.throws(() => validate(pick("m3", "SPOTLIGHT", 70, "RARE_TYPE", ["e99"], "Rare.")), /None of/);
 });
 
-test("a regular foreign visitor cannot be SPOTLIGHT", () => {
+test("being foreign is not enough for SPOTLIGHT without a rule", () => {
   const { picks } = validate(pick("m2", "SPOTLIGHT", 95, "FOREIGN_CARRIER", [foreign]));
   assert.equal(picks[0].tier, "INTERESTING");
   assert.equal(picks[0].score, 59);
@@ -80,13 +80,15 @@ test("the owner's rules add and raise picks, and never lower one", () => {
   const withRules = (...picks: unknown[]) =>
     validateResponse(JSON.stringify({ picks }), request.candidates).picks
       .map((item) => [item.movementId, item.tier, item.score, item.reasons[0].code]);
-  const added = [["m1", "SPOTLIGHT", 60, "SPECIAL_LIVERY"], ["m2", "INTERESTING", 25, "WIDEBODY"]];
+  const added = [["m1", "SPOTLIGHT", 60, "SPECIAL_LIVERY"], ["m2", "SPOTLIGHT", 60, "FOREIGN_CARRIER"]];
   assert.deepEqual(withRules(), added);
   const low = pick("m1", "INTERESTING", 40, "SPECIAL_LIVERY", [livery]);
   assert.deepEqual(withRules(low), added);
   assert.deepEqual(withRules(good)[0], ["m1", "SPOTLIGHT", 90, "SPECIAL_LIVERY"]);
   const special = pick("m2", "SPOTLIGHT", 75, "RARE_VISITOR", [], "This aircraft rarely visits.");
   assert.deepEqual(withRules(special)[0], ["m2", "SPOTLIGHT", 75, "RARE_VISITOR"]);
+  const everyday = pick("m2", "SPOTLIGHT", 70, "FOREIGN_CARRIER", [foreign]);
+  assert.deepEqual(withRules(everyday)[0], ["m2", "SPOTLIGHT", 70, "FOREIGN_CARRIER"]);
 });
 
 test("an empty list is valid and malformed output is not", () => {

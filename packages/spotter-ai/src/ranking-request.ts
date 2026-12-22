@@ -1,9 +1,9 @@
 import type { AircraftMovement } from "../../domain/src/index.ts";
-import { SYSTEM_PROMPT } from "../prompts/v3.ts";
+import { SYSTEM_PROMPT } from "../prompts/v4.ts";
 import { AI_REASON_CODES } from "./reasons.ts";
 import type { Evidence, MovementRetriever, RetrievedMovement } from "./retrieval.ts";
 
-export { PROMPT_VERSION } from "../prompts/v3.ts";
+export { PROMPT_VERSION } from "../prompts/v4.ts";
 
 export interface CandidateMovement extends RetrievedMovement {
   /** Evidence attached to this movement, keyed by the IDs shown to the model. */

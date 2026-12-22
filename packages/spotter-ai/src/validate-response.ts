@@ -58,19 +58,19 @@ function applyMinimumTiers(
 ): void {
   for (const [movementId, { evidence, minimumTier }] of candidates) {
     if (!minimumTier) continue;
-    const { tier, code } = minimumTier;
+    const { tier, codes } = minimumTier;
     const pick = picks.get(movementId);
     if (pick && (pick.tier === tier || pick.tier === "SPOTLIGHT")) continue;
-    const reason: ValidatedReason = {
+    const reasons = codes.map((code): ValidatedReason => ({
       code,
       basis: "source",
       evidence: evidence.filter((item) => item.supports.includes(code)).map((item) => item.text),
-    };
+    }));
     picks.set(movementId, {
       movementId,
       tier,
       score: SCORE_RANGE[tier].minimum,
-      reasons: [reason, ...(pick?.reasons ?? []).filter((item) => item.code !== code)],
+      reasons: [...reasons, ...(pick?.reasons ?? []).filter((item) => !codes.includes(item.code))],
     });
     issues.push(`${movementId}: ${pick ? "raised" : "added"} as ${tier} by the owner's rules`);
   }
@@ -119,7 +119,11 @@ export function validateResponse(
     }
 
     let tier: ValidatedPick["tier"] = value.tier;
-    if (tier === "SPOTLIGHT" && reasons.every(({ code }) => INTERESTING_ONLY_REASONS.has(code))) {
+    if (
+      tier === "SPOTLIGHT"
+      && candidate.minimumTier?.tier !== "SPOTLIGHT"
+      && reasons.every(({ code }) => INTERESTING_ONLY_REASONS.has(code))
+    ) {
       tier = "INTERESTING";
       issues.push(`${movementId}: downgraded, no reason that it is not an everyday visitor`);
     }
