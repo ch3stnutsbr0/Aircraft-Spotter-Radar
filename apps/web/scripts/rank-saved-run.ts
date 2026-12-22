@@ -8,16 +8,19 @@ import {
   MovementRetriever,
 } from "../../../packages/spotter-ai/src/index.ts";
 import { rescoreAudit } from "../../../packages/spotter-interest-integration/src/index.ts";
+import { mockMovementInputs } from "../lib/mock-movements.ts";
 import { createAIRanker } from "../lib/server/ai-ranker.ts";
 import { readSpotlightConfig } from "../lib/server/spotlight-config.ts";
 
 const USAGE = [
-  "Usage: pnpm rank:saved -- <run-directory> [--dry-run]",
+  "Usage: pnpm rank:saved -- <run-directory | --mock> [--dry-run]",
   "",
-  "Ranks a saved FlightAware run with the rules and with the AI ranker.",
+  "Ranks a saved FlightAware run, or the app's sample flights, with the rules and",
+  "with the AI ranker.",
   "It never calls FlightAware. Without --dry-run it makes at most one paid model",
   "call. A cached request, or a window with only routine traffic, is free.",
   "",
+  "--mock     Rank the app's sample flights instead of a saved run.",
   "--dry-run  Print the exact model request and its maximum cost. No model call.",
 ].join("\n");
 
@@ -40,14 +43,34 @@ function formatRanking(title: string, ranked: readonly RankedMovement[]): string
   ].join("\n");
 }
 
+async function loadRun(path: string | null) {
+  if (path === null) {
+    return {
+      runId: "sample flights",
+      movements: mockMovementInputs,
+      context: {
+        airport: "KATL",
+        windowStart: new Date("2026-08-19T18:00:00.000Z"),
+        windowEnd: new Date("2026-08-19T22:00:00.000Z"),
+      },
+    };
+  }
+  const run = await rescoreAudit(path);
+  return {
+    runId: run.runId,
+    movements: run.scoredMovements.map((item) => item.movement),
+    context: { airport: run.airport, windowStart: run.windowStart, windowEnd: run.windowEnd },
+  };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2).filter((argument) => argument !== "--");
   const dryRun = args.includes("--dry-run");
-  const paths = args.filter((argument) => argument !== "--dry-run");
-  if (paths.length !== 1 || paths[0].startsWith("--")) throw new Error(USAGE);
+  const mock = args.includes("--mock");
+  const paths = args.filter((argument) => argument !== "--dry-run" && argument !== "--mock");
+  if (paths.length !== (mock ? 0 : 1) || paths[0]?.startsWith("--")) throw new Error(USAGE);
 
-  const run = await rescoreAudit(paths[0]);
-  const movements = run.scoredMovements.map((item) => item.movement);
+  const { runId, movements, context } = await loadRun(mock ? null : paths[0]);
   if (movements.length === 0) throw new Error("This run has no movements in its window.");
   const config = readSpotlightConfig();
   const ranker = createAIRanker(config.ai);
@@ -55,7 +78,7 @@ async function main(): Promise<void> {
   if (dryRun) {
     const request = buildRankingRequest(movements, new MovementRetriever(loadKnowledgeBase()));
     console.log([
-      `Run: ${run.runId}`,
+      `Run: ${runId}`,
       `Model: ${config.ai.modelId} (${config.ai.effort} effort)`,
       `Movements with evidence: ${request.candidates.size}/${movements.length}`,
       request.candidates.size > 0
@@ -68,14 +91,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  const context = {
-    airport: run.airport,
-    windowStart: run.windowStart,
-    windowEnd: run.windowEnd,
-  };
   const rules = await new LegacyRuleRanker().rank(movements, context);
   const ai = await ranker.rank(movements, context);
-  console.log(`Run: ${run.runId}\n`);
+  console.log(`Run: ${runId}\n`);
   console.log(formatRanking("Rules", rules));
   const metadata = ai[0].metadata ?? {};
   if (metadata.fallbackReason) {
@@ -84,6 +102,9 @@ async function main(): Promise<void> {
     return;
   }
   console.log(`\n${formatRanking("AI", ai)}`);
+  if (metadata.validationIssues) {
+    console.log(`\nCorrections made to the model's answer: ${String(metadata.validationIssues)}`);
+  }
   console.log(`\nCost: $${Number(metadata.costUsd).toFixed(4)}${metadata.cached ? " (cached)" : ""}`);
 }
 

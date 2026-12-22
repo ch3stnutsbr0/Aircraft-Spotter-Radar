@@ -54,6 +54,7 @@ From `apps/web`:
 ```sh
 pnpm rank:saved -- <run-directory> --dry-run   # prints the request and its maximum cost
 pnpm rank:saved -- <run-directory>             # at most one paid model call, then rules and AI side by side
+pnpm rank:saved -- --mock                      # the same, on the sample flights
 ```
 
 Neither command calls FlightAware.
