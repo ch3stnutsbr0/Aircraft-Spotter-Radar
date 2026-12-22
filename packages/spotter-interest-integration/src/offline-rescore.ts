@@ -60,6 +60,8 @@ export interface OfflineRescoreResult {
   runId: string;
   airport: string;
   runDirectory: string;
+  windowStart: Date;
+  windowEnd: Date;
   primaryMovements: number;
   coverage: EnrichmentCoverage;
   comparison: OfflineScoreComparison;
@@ -270,7 +272,16 @@ async function auditDirectory(inputPath: string): Promise<string> {
   throw new Error("Audit input must be a run directory or its movements.csv file.");
 }
 
-export async function rescoreAudit(inputPath: string): Promise<OfflineRescoreResult> {
+export async function rescoreAudit(
+  inputPath: string,
+  options: {
+    /**
+     * Also keep fetched movements whose scheduled time is outside the primary
+     * window, such as a delayed flight that lands inside it.
+     */
+    includeAllFetched?: boolean;
+  } = {},
+): Promise<OfflineRescoreResult> {
   const runDirectory = await auditDirectory(inputPath);
   const [manifestContents, movementContents, scoreContents] = await Promise.all([
     readFile(join(runDirectory, "run.json"), "utf8"),
@@ -286,7 +297,7 @@ export async function rescoreAudit(inputPath: string): Promise<OfflineRescoreRes
   });
   const movements = parseCsvObjects(movementContents).map(movementFromRow);
   const primaryMovements = auditMovementWindows(movements, window, manifest.airport)
-    .filter((entry) => entry.inPrimaryWindow)
+    .filter((entry) => options.includeAllFetched || entry.inPrimaryWindow)
     .map((entry) => entry.movement);
   const scoredMovements = scoreRealMovements(primaryMovements, manifest.airport);
   const existingScores = scoresFromCsv(scoreContents);
@@ -295,6 +306,8 @@ export async function rescoreAudit(inputPath: string): Promise<OfflineRescoreRes
     runId: manifest.runId,
     airport: manifest.airport,
     runDirectory,
+    windowStart: window.primaryStart,
+    windowEnd: window.primaryEnd,
     primaryMovements: primaryMovements.length,
     coverage: buildEnrichmentCoverage(scoredMovements),
     comparison: compareOfflineScores(scoredMovements, existingScores),

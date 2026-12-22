@@ -1,3 +1,4 @@
+import { setTimeout as pause } from "node:timers/promises";
 import type { AircraftMovement } from "../../../domain/src/index.ts";
 import type {
   AirportMovementQuery,
@@ -19,6 +20,8 @@ const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1_000;
 
 export interface FlightAwareAirportMovementQuery extends AirportMovementQuery {
   rawSampleSize?: number;
+  /** Wait between the two endpoint queries, to stay under a per-minute limit. */
+  pauseMs?: number;
 }
 
 export interface FlightAwareProbeDiagnostics {
@@ -147,6 +150,7 @@ implements AviationDataProvider {
     // Two logical endpoint queries. Each client method may issue more than one
     // network request if a cursor remains and the page budget allows it.
     const arrivals = await this.client.getScheduledArrivals(query);
+    if (options.pauseMs) await pause(options.pauseMs);
     const departures = await this.client.getScheduledDepartures(query);
     const observedAt = this.now();
 

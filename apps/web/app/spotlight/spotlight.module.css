@@ -180,6 +180,7 @@
 .whyHighlighted { margin-top: 24px; background: var(--navy); color: white; padding: 18px; }
 .whyHighlighted span { color: var(--amber); text-transform: uppercase; font-size: 9px; letter-spacing: .12em; font-weight: 800; }
 .whyHighlighted p { margin-top: 8px; font: 17px/1.45 Georgia,serif; }
+.reasonEvidence { margin: 12px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.5; opacity: .85; }
 .interestDebug { margin-top: 16px; border: 1px solid #cbd6d4; background: #eef3f2; }
 .interestDebug > summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; cursor: pointer; padding: 14px 16px; color: #49616b; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .interestDebug > summary strong { color: var(--navy); font: 700 17px var(--font-geist-mono),monospace; }

@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+// A static import, because the Next.js bundler cannot read files by import.meta.url.
+import referenceData from "../reference/spotter-reference-v0.1.json" with { type: "json" };
 import type {
   AircraftNotabilityTag,
   AircraftNotabilityFacts,
@@ -396,17 +397,8 @@ export function normalizeReferenceAirportCode(airportCode: string): string {
   return normalized === "KATL" ? "ATL" : normalized;
 }
 
-export function loadReferenceCatalog(
-  url = new URL("../reference/spotter-reference-v0.1.json", import.meta.url),
-): SpotterReferenceCatalog {
-  let value: unknown;
-  try {
-    value = JSON.parse(readFileSync(url, "utf8"));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Could not load spotter reference catalog: ${message}`);
-  }
-  return new SpotterReferenceCatalog(value);
+export function loadReferenceCatalog(): SpotterReferenceCatalog {
+  return new SpotterReferenceCatalog(referenceData);
 }
 
 export const spotterReferenceCatalog = loadReferenceCatalog();

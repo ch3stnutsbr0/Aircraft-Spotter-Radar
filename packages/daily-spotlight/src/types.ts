@@ -18,6 +18,10 @@ export type RankingTier = "ROUTINE" | "INTERESTING" | "SPOTLIGHT";
 export interface RankingReason {
   code: string;
   label: string;
+  /** The facts behind the reason, when the ranker supplies them. */
+  evidence?: string[];
+  /** Whether those facts come from a named source or from the model's own knowledge. */
+  basis?: "source" | "model";
 }
 
 export interface RankingContext {

@@ -26,6 +26,7 @@ interface CliOptions {
   bufferAfterMinutes: number;
   audit: boolean;
   find: string | null;
+  pauseSeconds: number;
 }
 
 function usage(): string {
@@ -41,6 +42,7 @@ function usage(): string {
     "  --buffer-before-minutes NUMBER   Expand fetch before primary start (default: 0)",
     "  --buffer-after-minutes NUMBER    Expand fetch after primary end (default: 0)",
     "  --find TEXT                      Search already-fetched movement fields",
+    "  --pause-seconds NUMBER           Wait between the arrival and departure queries (default: 0)",
     "  --no-audit                       Do not save the external local audit files",
     "  --help                           Show this help",
   ].join("\n");
@@ -79,6 +81,7 @@ export function parseSpotterInterestProbeArgs(
   let bufferAfterMinutes = 0;
   let audit = true;
   let find: string | null = null;
+  let pauseSeconds = 0;
 
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index];
@@ -127,6 +130,11 @@ export function parseSpotterInterestProbeArgs(
       index += 1;
       continue;
     }
+    if (flag === "--pause-seconds") {
+      pauseSeconds = Number(readValue(args, index, flag));
+      index += 1;
+      continue;
+    }
     if (flag === "--find") {
       find = readValue(args, index, flag).trim();
       index += 1;
@@ -157,6 +165,10 @@ export function parseSpotterInterestProbeArgs(
     throw new Error("--buffer-after-minutes must be a non-negative number.");
   }
 
+  if (!Number.isFinite(pauseSeconds) || pauseSeconds < 0 || pauseSeconds > 300) {
+    throw new Error("--pause-seconds must be a number from 0 to 300.");
+  }
+
   return {
     airport,
     start: resolvedStart,
@@ -167,6 +179,7 @@ export function parseSpotterInterestProbeArgs(
     bufferAfterMinutes,
     audit,
     find,
+    pauseSeconds,
   };
 }
 
@@ -201,6 +214,7 @@ async function main(): Promise<void> {
       start: window.fetchStart,
       end: window.fetchEnd,
       maxPages: options.maxPages,
+      pauseMs: options.pauseSeconds * 1_000,
     },
   );
   const auditedMovements = auditMovementWindows(

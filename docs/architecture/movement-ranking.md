@@ -9,7 +9,7 @@ deterministic enrichment and reference-derived features
      ↓
 MovementRanker
      ├─ LegacyRuleRanker (default baseline/fallback)
-     └─ AIRanker (future; currently an explicit unsupported stub)
+     └─ AIRanker (SPOTLIGHT_RANKER=ai; falls back to the rules)
      ↓
 DailySpotlight
      ↓
@@ -20,6 +20,6 @@ Web
 
 `LegacyRuleRanker` adapts deterministic enrichment from `packages/spotter-interest-integration` and the unchanged v0.1 formulas in `packages/spotter-ranking`. Those packages remain the source of reference truth, feature construction, saved-score audit parity, and the legacy baseline. Legacy dimensions remain available only as optional debug data.
 
-`packages/spotter-ai` establishes the future implementation boundary without choosing a model, adding an inference runtime, or owning aviation reference data. `SPOTLIGHT_RANKER` defaults to `legacy-rule`; `ai` fails clearly until a real implementation is supplied.
+`packages/spotter-ai` implements the retrieval-based AI ranker described in [AI ranker](./ai-ranker.md). `SPOTLIGHT_RANKER` defaults to `legacy-rule`.
 
 FlightAware ingestion and the web UI consume the same domain and Daily Spotlight contracts. Normal UI uses generic ranking fields, while the development-only legacy score panel appears only when those details are supplied.
