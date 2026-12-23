@@ -1,15 +1,10 @@
 import {
   buildMovementCoverageReport,
-  formatMovementCoverageReport,
-} from "../coverage-report.ts";
-import {
-  FlightAwareAviationDataProvider,
-} from "../flightaware/flightaware-aviation-data-provider.ts";
-import {
   FlightAwareApiError,
-  FlightAwareClient,
+  formatMovementCoverageReport,
   toAeroApiDateTime,
-} from "../flightaware/flightaware-client.ts";
+} from "../../../packages/aviation-data/src/index.ts";
+import { createRecordedFlightAwareProvider } from "../lib/server/flight-history/recorded-pull.ts";
 
 interface CliOptions {
   airport: string;
@@ -136,8 +131,14 @@ async function main(): Promise<void> {
     );
   }
 
-  const client = new FlightAwareClient({ apiKey });
-  const provider = new FlightAwareAviationDataProvider({ client });
+  const provider = createRecordedFlightAwareProvider({
+    apiKey,
+    onSaved(saved) {
+      console.error(
+        `Flight history updated: ${saved.flights} flights saved, ${saved.counted} new confirmed visits.`,
+      );
+    },
+  });
   const result = await provider.getAirportMovementsWithDiagnostics(
     options.airport,
     {
