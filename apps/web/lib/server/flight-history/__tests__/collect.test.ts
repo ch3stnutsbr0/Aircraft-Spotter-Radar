@@ -75,7 +75,7 @@ test("stops before the free monthly allowance could be passed", async () => {
   const { store, urls, run } = setup();
   store.reservePull({
     airport: "KATL", board: "COMPLETED", windowStart: NOW, windowEnd: NOW,
-  }, 985, NOW);
+  }, 985, NOW, true);
   await assert.rejects(
     run(planCollection(store, { airport: "KATL", hours: 1, now: NOW })),
     /free \$5/,

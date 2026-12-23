@@ -46,10 +46,16 @@ function setup() {
   const db = openHistoryDatabase(":memory:");
   const store = new HistoryStore(db);
   let run = 0;
-  const add = (movements: AircraftMovement[], receivedAt = RECEIVED, sourceRunId = `run-${run += 1}`) =>
-    store.importPull({
+  const add = (
+    movements: AircraftMovement[],
+    receivedAt = new Date(RECEIVED.getTime() + run * 1_000),
+    sourceRunId = `run-${run}`,
+  ) => {
+    run += 1;
+    return store.importPull({
       ...WINDOW, movements, receivedAt, sourceRunId, pages: 2, truncated: false,
     }, receivedAt);
+  };
   return { db, store, add };
 }
 

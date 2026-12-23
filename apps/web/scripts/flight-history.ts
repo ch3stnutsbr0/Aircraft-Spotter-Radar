@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
   FlightAwareAviationDataProvider,
@@ -12,8 +12,8 @@ import {
   planCollection,
 } from "../lib/server/flight-history/collect.ts";
 import {
-  DEFAULT_HISTORY_DATABASE,
   openHistoryDatabase,
+  resolveHistoryDatabasePath,
 } from "../lib/server/flight-history/database.ts";
 import {
   HistoryStore,
@@ -64,7 +64,7 @@ async function importRun(store: HistoryStore, directory: string, now: Date): Pro
   }, now);
   console.log(saved
     ? `Imported ${saved.flights} flights from ${run.runId}. ${saved.counted} are confirmed visits.`
-    : `${run.runId} is already imported.`);
+    : `${run.runId} is already in the database.`);
 }
 
 async function runCollect(
@@ -135,7 +135,7 @@ async function main(): Promise<void> {
 
   const airport = values.airport.trim().toUpperCase();
   const now = new Date();
-  const path = resolve(process.env.FLIGHT_HISTORY_DB?.trim() || DEFAULT_HISTORY_DATABASE);
+  const path = resolveHistoryDatabasePath();
   const store = new HistoryStore(openHistoryDatabase(path));
   const purged = store.purgeExpiredFlights(now);
   if (purged) console.log(`Deleted ${purged} flight records past the ${RAW_RETENTION_DAYS}-day limit.`);

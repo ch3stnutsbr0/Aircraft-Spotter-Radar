@@ -1,8 +1,4 @@
-import {
-  FlightAwareAviationDataProvider,
-  FlightAwareClient,
-  type FlightAwareAirportMovementResult,
-} from "@spotter/aviation-data";
+import type { FlightAwareAirportMovementResult } from "@spotter/aviation-data";
 import {
   DailySpotlightError,
   DailySpotlightService,
@@ -19,6 +15,7 @@ import {
   type AuditedMovement,
   type ScoredSpotterInterestMovement,
 } from "@spotter/interest-integration";
+import { createRecordedFlightAwareProvider } from "./flight-history/recorded-pull";
 import type { SpotlightRuntimeConfig } from "./spotlight-config";
 import { createSpotlightRanker, readFlightAwareApiKey } from "./spotlight-config";
 import { toDailySpotlightProviderError } from "./provider-errors";
@@ -83,10 +80,7 @@ export async function generateFreshFlightAwareSpotlight(
   const start = now();
   const end = new Date(start.getTime() + config.windowMinutes * 60_000);
   const apiKey = options.apiKey ?? readFlightAwareApiKey();
-  const provider = new FlightAwareAviationDataProvider({
-    client: new FlightAwareClient({ apiKey }),
-    now,
-  });
+  const provider = createRecordedFlightAwareProvider({ apiKey, now });
   let auditContext: LiveAuditContext | null = null;
 
   const service = new DailySpotlightService({

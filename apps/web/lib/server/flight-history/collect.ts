@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { FlightAwareAviationDataProvider } from "../../../../../packages/aviation-data/src/index.ts";
 import { USD_PER_PAGE, type HistoryStore } from "./history-store.ts";
+import { recordedPull, type FlightAwareSource } from "./recorded-pull.ts";
 
 const HOUR_MS = 60 * 60 * 1_000;
 
@@ -53,7 +53,7 @@ export function planCollection(
 /** Makes the planned FlightAware requests. Each hour is saved before the next. */
 export async function collect(
   store: HistoryStore,
-  provider: Pick<FlightAwareAviationDataProvider, "getAirportMovementsWithDiagnostics">,
+  source: FlightAwareSource,
   options: {
     airport: string;
     plan: CollectionPlan;
@@ -66,24 +66,15 @@ export async function collect(
   const pauseMs = options.pauseMs ?? PAUSE_MS;
   for (const [index, { start, end }] of options.plan.hours.entries()) {
     if (index > 0) await sleep(pauseMs);
-    const id = store.reservePull({
-      airport: options.airport,
-      board: "COMPLETED",
-      windowStart: start,
-      windowEnd: end,
-    }, 2 * MAX_PAGES_PER_BOARD, now());
-    const { movements, diagnostics } = await provider.getAirportMovementsWithDiagnostics(
+    const { result: { diagnostics }, saved } = await recordedPull(
+      store,
+      source,
       options.airport,
       { board: "COMPLETED", start, end, maxPages: MAX_PAGES_PER_BOARD, pauseMs },
+      { now, enforceAllowance: true },
     );
-    const saved = store.saveReservedPull(id, {
-      movements,
-      receivedAt: diagnostics.observedAt,
-      pages: diagnostics.totalPages,
-      truncated: diagnostics.resultsTruncated,
-    });
     options.onSaved?.(
-      `${start.toISOString()}: ${saved.flights} flights, ${saved.counted} newly counted, $${(diagnostics.totalPages * USD_PER_PAGE).toFixed(3)}${diagnostics.resultsTruncated ? " (cut short by the page limit)" : ""}`,
+      `${start.toISOString()}: ${saved?.flights} flights, ${saved?.counted} newly counted, $${(diagnostics.totalPages * USD_PER_PAGE).toFixed(3)}${diagnostics.resultsTruncated ? " (cut short by the page limit)" : ""}`,
     );
   }
 }

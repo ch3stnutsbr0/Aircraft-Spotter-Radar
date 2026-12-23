@@ -52,6 +52,11 @@ function airportDate(time: Date, airport: string): string {
   return local.slice(0, 10);
 }
 
+/** Daily counts need the airport's own calendar date. */
+export function assertSupportedAirport(airport: string): void {
+  airportDate(new Date(), airport);
+}
+
 export class HistoryStore {
   private readonly db: HistoryDatabase;
 
@@ -78,9 +83,17 @@ export class HistoryStore {
   }
 
   /** Records the most a pull can use before it is made. Returns the pull's ID. */
-  reservePull(pull: PullWindow, maximumPages: number, now: Date): number {
+  reservePull(
+    pull: PullWindow,
+    maximumPages: number,
+    now: Date,
+    enforceAllowance: boolean,
+  ): number {
     return this.db.transaction((tx) => {
-      if (this.monthlySpendUsd(now) + maximumPages * USD_PER_PAGE > MONTHLY_ALLOWANCE_USD) {
+      if (
+        enforceAllowance
+        && this.monthlySpendUsd(now) + maximumPages * USD_PER_PAGE > MONTHLY_ALLOWANCE_USD
+      ) {
         throw new Error(
           `This pull could pass the free $${MONTHLY_ALLOWANCE_USD} of FlightAware use this month, so it was not made.`,
         );
@@ -112,7 +125,10 @@ export class HistoryStore {
     });
   }
 
-  /** Imports a pull saved earlier by the probe. Returns null if already imported. */
+  /**
+   * Imports a pull saved earlier by the probe. Returns null if it is already
+   * here, either from an import or because it was recorded when it was made.
+   */
   importPull(
     pull: PullWindow & {
       sourceRunId: string;
@@ -130,12 +146,17 @@ export class HistoryStore {
     }
     const { movements, ...collection } = pull;
     return this.db.transaction((tx) => {
+      const recorded = tx.select({ id: collections.id }).from(collections).where(and(
+        eq(collections.airport, pull.airport),
+        eq(collections.board, pull.board),
+        eq(collections.status, "SAVED"),
+        eq(collections.receivedAt, pull.receivedAt),
+      )).get();
+      if (recorded) return null;
       const inserted = tx.insert(collections)
         .values({ ...collection, status: "SAVED", flights: movements.length })
-        .onConflictDoNothing({ target: collections.sourceRunId })
         .returning({ id: collections.id })
         .get();
-      if (!inserted) return null;
       return this.saveMovements(tx, inserted.id, pull.airport, movements, pull.receivedAt);
     });
   }
