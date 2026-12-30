@@ -4,7 +4,7 @@ import {
   type SpotterReferenceCatalog,
 } from "../../spotter-interest-integration/src/index.ts";
 import type { KnowledgeBase } from "./knowledge-base.ts";
-import { isAIReasonCode, type AIReasonCode } from "./reasons.ts";
+import { isAIReasonCode, LIVERY_REASONS, type AIReasonCode } from "./reasons.ts";
 
 export interface Evidence {
   text: string;
@@ -25,8 +25,36 @@ export interface RetrievedMovement {
   movement: AircraftMovement;
   facts: StructuredMovement;
   evidence: Evidence[];
+  /** The lowest tier the owner's rules allow. Null when no rule applies. */
+  minimumTier: MinimumTier | null;
 }
 
+export interface MinimumTier {
+  tier: "SPOTLIGHT" | "INTERESTING";
+  /** The evidence-backed reasons that meet the rule. */
+  codes: AIReasonCode[];
+}
+
+/** The owner's fixed rules, strongest first. */
+function minimumTierFor(operatorIcao: string | null, evidence: readonly Evidence[]): MinimumTier | null {
+  const codes = evidence.flatMap((item) => item.supports);
+  const has = (code: AIReasonCode) => codes.includes(code);
+  const livery = codes.find((code) => LIVERY_REASONS.has(code));
+  if (operatorIcao === "DAL" && livery) return { tier: "SPOTLIGHT", codes: [livery] };
+  if (has("FOREIGN_CARRIER") && has("WIDEBODY")) {
+    return { tier: "SPOTLIGHT", codes: ["FOREIGN_CARRIER", "WIDEBODY"] };
+  }
+  // Our type list has gaps, so an unlisted type counts only with an unlisted operator.
+  if (has("UNLISTED_TYPE") && has("UNLISTED_OPERATOR")) {
+    return { tier: "SPOTLIGHT", codes: ["UNLISTED_TYPE", "UNLISTED_OPERATOR"] };
+  }
+  if (has("FOREIGN_CARRIER")) return { tier: "INTERESTING", codes: ["FOREIGN_CARRIER"] };
+  if (has("WIDEBODY")) return { tier: "INTERESTING", codes: ["WIDEBODY"] };
+  return null;
+}
+
+/** Every aircraft on the US register has an N-number. */
+const US_REGISTRATION = /^N[1-9]/;
 const WIDEBODY_TYPES = /^(A30|A310|A33|A34|A35|A38|A3ST|A124|A225|B74|B76|B77|B78|BLCF|IL96|DC10|MD11|C5M|C17)/;
 const FOUR_ENGINE_TYPES = /^(A34|A38|A124|A225|B74|BLCF|IL76|IL96|C5M|C17|C130|C30J|DC8|B52|K35|R135|E3TF|E3CF)/;
 const BUSINESS_JET_TYPES = /^(C25|C50|C51|C52|C55|C56|C65|C68|C70|C75|CL30|CL35|CL60|E35L|E50P|E54|E55|FA|F2TH|F900|GL|G150|G280|GA|H25|HDJT|LJ|BE|B350|PC12|PC24|PRM1|SF50|ASTR)/;
@@ -92,6 +120,12 @@ export class MovementRetriever {
         text: `Operator ${operatorCode} is not in our list of regular ATL airlines. The list may be incomplete.`,
         supports: ["UNLISTED_OPERATOR"],
       });
+      if (registration && !US_REGISTRATION.test(registration)) {
+        evidence.push({
+          text: `${registration} is not a US registration.`,
+          supports: ["FOREIGN_CARRIER"],
+        });
+      }
     }
 
     const route = operator && otherAirport
@@ -109,10 +143,6 @@ export class MovementRetriever {
           supports: ["UNUSUAL_TYPE_FOR_ROUTE"],
         });
       }
-    }
-
-    for (const note of operator ? knowledge.findOwnerNotes(operator.icao) : []) {
-      evidence.push({ text: note.text, supports: [] });
     }
 
     if (type) {
@@ -133,10 +163,10 @@ export class MovementRetriever {
       const isLongHaul = otherAirport !== null
         && otherAirport.length === 4
         && !NEARBY_AIRPORT.test(otherAirport);
-      if (WIDEBODY_TYPES.test(type) && isLongHaul) {
+      if (WIDEBODY_TYPES.test(type)) {
         evidence.push({
-          text: `${type} is a widebody on an intercontinental flight.`,
-          supports: ["LONG_HAUL_WIDEBODY"],
+          text: `${type} is a widebody${isLongHaul ? " on an intercontinental flight" : ""}.`,
+          supports: ["WIDEBODY"],
         });
       }
     }
@@ -158,6 +188,7 @@ export class MovementRetriever {
         otherAirport,
       },
       evidence,
+      minimumTier: minimumTierFor(operatorCode, evidence),
     };
   }
 

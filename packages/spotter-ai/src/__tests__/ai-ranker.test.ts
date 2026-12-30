@@ -18,7 +18,7 @@ function pickNoteworthy({ user }: RankerModelRequest) {
   };
   return {
     picks: [
-      { movementId: "m2", tier: "INTERESTING", score: 50, reasons: [{ code: "FOREIGN_CARRIER", evidenceIds: [evidenceId("foreign airline")], note: "" }] },
+      { movementId: "m2", tier: "SPOTLIGHT", score: 70, reasons: [{ code: "FOREIGN_CARRIER", evidenceIds: [evidenceId("foreign airline")], note: "" }] },
       { movementId: "m1", tier: "SPOTLIGHT", score: 92, reasons: [{ code: "SPECIAL_LIVERY", evidenceIds: [evidenceId("Team USA")], note: "" }] },
     ],
   };
@@ -36,7 +36,7 @@ test("picks are ranked first and every movement is kept", async () => {
   const { ranker, ledger } = setup();
   const ranked = await ranker.rank(movements, context);
   assert.deepEqual(ranked.map((item) => [item.movement.id, item.rank, item.tier]), [
-    ["a", 1, "SPOTLIGHT"], ["b", 2, "INTERESTING"], ["c", 3, "ROUTINE"],
+    ["a", 1, "SPOTLIGHT"], ["b", 2, "SPOTLIGHT"], ["c", 3, "ROUTINE"],
   ]);
   assert.equal(ranked[0].reasons[0].label, "Special Livery");
   assert.match(ranked[0].reasons[0].evidence?.[0] ?? "", /N521DN/);
