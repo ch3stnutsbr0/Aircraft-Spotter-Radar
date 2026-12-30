@@ -42,11 +42,15 @@ export interface FlightAwareCollectionResponse {
   num_pages?: number;
   scheduled_arrivals?: FlightAwareFlight[];
   scheduled_departures?: FlightAwareFlight[];
+  arrivals?: FlightAwareFlight[];
+  departures?: FlightAwareFlight[];
 }
 
 export type FlightAwareMovementKind =
   | "scheduled_arrivals"
-  | "scheduled_departures";
+  | "scheduled_departures"
+  | "arrivals"
+  | "departures";
 
 export interface FlightAwareCollectionResult {
   records: FlightAwareFlight[];

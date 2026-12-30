@@ -18,7 +18,12 @@ export const DEFAULT_FLIGHTAWARE_MAX_PAGES = 5;
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1_000;
 const TWO_DAYS_MS = 2 * 24 * 60 * 60 * 1_000;
 
+/** SCHEDULED: flights still to come. COMPLETED: flights that landed or took off. */
+export type FlightAwareBoard = "SCHEDULED" | "COMPLETED";
+
 export interface FlightAwareAirportMovementQuery extends AirportMovementQuery {
+  /** Default: SCHEDULED. */
+  board?: FlightAwareBoard;
   rawSampleSize?: number;
   /** Wait between the two endpoint queries, to stay under a per-minute limit. */
   pauseMs?: number;
@@ -84,12 +89,13 @@ function validateWindow(start: Date, end: Date, now: Date): void {
 function isOutsideWindow(
   raw: FlightAwareFlight,
   kind: "ARRIVAL" | "DEPARTURE",
+  board: FlightAwareBoard,
   start: Date,
   end: Date,
 ): boolean {
-  const value = kind === "ARRIVAL"
-    ? raw.estimated_on
-    : raw.scheduled_off;
+  const value = board === "COMPLETED"
+    ? kind === "ARRIVAL" ? raw.actual_on : raw.actual_off
+    : kind === "ARRIVAL" ? raw.estimated_on : raw.scheduled_off;
 
   if (!value) {
     return false;
@@ -138,6 +144,7 @@ implements AviationDataProvider {
     const requestStartedAt = this.now();
     validateWindow(options.start, options.end, requestStartedAt);
 
+    const board = options.board ?? "SCHEDULED";
     const maxPages = options.maxPages ?? DEFAULT_FLIGHTAWARE_MAX_PAGES;
     const query = {
       airport,
@@ -149,9 +156,13 @@ implements AviationDataProvider {
 
     // Two logical endpoint queries. Each client method may issue more than one
     // network request if a cursor remains and the page budget allows it.
-    const arrivals = await this.client.getScheduledArrivals(query);
+    const arrivals = board === "COMPLETED"
+      ? await this.client.getCompletedArrivals(query)
+      : await this.client.getScheduledArrivals(query);
     if (options.pauseMs) await pause(options.pauseMs);
-    const departures = await this.client.getScheduledDepartures(query);
+    const departures = board === "COMPLETED"
+      ? await this.client.getCompletedDepartures(query)
+      : await this.client.getScheduledDepartures(query);
     const observedAt = this.now();
 
     const movements = [
@@ -163,6 +174,7 @@ implements AviationDataProvider {
         isOutsideWindow(
           record,
           "ARRIVAL",
+          board,
           options.start,
           options.end,
         )
@@ -171,6 +183,7 @@ implements AviationDataProvider {
         isOutsideWindow(
           record,
           "DEPARTURE",
+          board,
           options.start,
           options.end,
         )

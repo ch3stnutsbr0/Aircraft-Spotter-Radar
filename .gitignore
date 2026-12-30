@@ -21,3 +21,6 @@ pnpm-debug.log*
 .vscode/
 *.swp
 *.swo
+
+*.db
+*.db-journal

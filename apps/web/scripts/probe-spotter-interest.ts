@@ -1,10 +1,8 @@
 import {
   DEFAULT_FLIGHTAWARE_MAX_PAGES,
   FlightAwareApiError,
-  FlightAwareAviationDataProvider,
-  FlightAwareClient,
   toAeroApiDateTime,
-} from "../../../aviation-data/src/index.ts";
+} from "../../../packages/aviation-data/src/index.ts";
 import {
   auditMovementWindows,
   buildProbeWindow,
@@ -14,7 +12,8 @@ import {
   readGitVersionMetadata,
   saveAuditRun,
   scoreRealMovements,
-} from "../index.ts";
+} from "../../../packages/spotter-interest-integration/src/index.ts";
+import { createRecordedFlightAwareProvider } from "../lib/server/flight-history/recorded-pull.ts";
 
 interface CliOptions {
   airport: string;
@@ -205,8 +204,13 @@ async function main(): Promise<void> {
     bufferBeforeMinutes: options.bufferBeforeMinutes,
     bufferAfterMinutes: options.bufferAfterMinutes,
   });
-  const provider = new FlightAwareAviationDataProvider({
-    client: new FlightAwareClient({ apiKey }),
+  const provider = createRecordedFlightAwareProvider({
+    apiKey,
+    onSaved(saved) {
+      console.error(
+        `Flight history updated: ${saved.flights} flights saved, ${saved.counted} new confirmed visits.`,
+      );
+    },
   });
   const result = await provider.getAirportMovementsWithDiagnostics(
     options.airport,
